@@ -1,0 +1,18 @@
+VERSION = 1,
+
+option Chunkman.Enabled { type = boolean, default = false, translation = Chunkman_Enabled, }
+option Chunkman.ChallengeType { type = enum, numValues = 3, default = 1, translation = Chunkman_ChallengeType, }
+option Chunkman.BoundarySize { type = integer, min = 10, max = 100, default = 50, translation = Chunkman_BoundarySize, }
+option Chunkman.UnlockPattern { type = enum, numValues = 2, default = 1, translation = Chunkman_UnlockPattern, }
+option Chunkman.Reward { type = boolean, default = true, translation = Chunkman_Reward, }
+option Chunkman.KillMultiplier { type = double, min = 0.5, max = 3.0, default = 1.0, translation = Chunkman_KillMultiplier, }
+option Chunkman.KillRule { type = enum, numValues = 4, default = 1, translation = Chunkman_KillRule, }
+option Chunkman.TimeHours { type = integer, min = 1, max = 720, default = 12, translation = Chunkman_TimeHours, }
+option Chunkman.TimeAnyChunk { type = boolean, default = false, translation = Chunkman_TimeAnyChunk, }
+option Chunkman.MinZombies { type = integer, min = 0, max = 5, default = 1, translation = Chunkman_MinZombies, }
+option Chunkman.SpawnDelay { type = integer, min = 0, max = 1440, default = 60, translation = Chunkman_SpawnDelay, }
+option Chunkman.SpawnerAlways { type = boolean, default = false, translation = Chunkman_SpawnerAlways, }
+option Chunkman.ShowHUD { type = boolean, default = true, translation = Chunkman_ShowHUD, }
+option Chunkman.ShowBorder { type = boolean, default = true, translation = Chunkman_ShowBorder, }
+option Chunkman.ShowMap { type = boolean, default = true, translation = Chunkman_ShowMap, }
+option Chunkman.TestMenu { type = boolean, default = false, translation = Chunkman_TestMenu, }

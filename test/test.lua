@@ -1,18 +1,18 @@
--- Engine test of Spawn Chunk Challenges 2: the game's script engine, a real player object and real sandbox options. The end of each
+-- Engine test of The Chunkman Challenge: the game's script engine, a real player object and real sandbox options. The end of each
 -- update (the game taking over "next"), the vehicle physics and the screen are stand-ins.
-local w = getFileWriter("sc2_test.txt", true, false)
+local w = getFileWriter("chunkman_test.txt", true, false)
 local bad = 0
 local function out(s) w:write(tostring(s) .. "\r\n") end
 local function check(name, ok, extra) if not ok then bad = bad + 1 end; out((ok and "PASS " or "FAIL ") .. name .. (extra ~= nil and ("  " .. tostring(extra)) or "")) end
-local PARTS = { purge = "rules", kills = "rules", time = "rules", hero = "rules", spawner = "rules", panel = "rules", upgrade = "rules", border = "draw", map = "draw", menu = "draw", vehicle = "draw", speed = "draw" }
+local PARTS = { purge = "rules", kills = "rules", time = "rules", hero = "rules", spawner = "rules", panel = "rules", upgrade = "rules", border = "draw", map = "draw", menu = "draw", vehicle = "draw", speed = "draw", ["challenge menu"] = "draw", ["other modes"] = "draw" }
 local function section(name, f)
     if name ~= "setup" and (PARTS[name] or "foot") ~= PART then return end
     local t = getTimestampMs(); out("--- " .. name); local ok, e = pcall(f); out(string.format("    (%d ms)", getTimestampMs() - t)); if not ok then bad = bad + 1; out("FAIL " .. name .. " stopped: " .. tostring(e)) end
 end
-local S, me, npc, cell = SChunk, nil, nil, nil
+local S, me, npc, cell = Chunkman, nil, nil, nil
 local said = {}
 HaloTextHelper = { addGoodText = function(_, t) table.insert(said, "+" .. t) end, addBadText = function(_, t) table.insert(said, "-" .. t) end }
-local function set(n, v) getSandboxOptions():set("SpawnChunk2." .. n, v); getSandboxOptions():toLua() end
+local function set(n, v) getSandboxOptions():set("Chunkman." .. n, v); getSandboxOptions():toLua() end
 local function newPlayer(x, y)
     local desc, c = SurvivorDesc.new(), ImmutableColor.new(0.3, 0.2, 0.1, 1); local v = desc:getHumanVisual()
     v:setHairColor(c); v:setBeardColor(c); v:setNaturalHairColor(c); v:setNaturalBeardColor(c); v:setSkinTextureName("MaleBody01")
@@ -32,20 +32,24 @@ local function zed(x, y) return { getX = function() return x end, getY = functio
 local function put(x, y) me:setX(x); me:setY(y) end
 local function k(cx, cy) return S.key(cx, cy) end
 
+-- as in a world started from the Challenge menu
+function challengeWorld(kind) doChallenge(S.entries[kind or 1]); S.entries[kind or 1].OnInitWorld(); getSandboxOptions():set("Chunkman.Enabled", true) end
+
 section("setup", function()
     cell = IsoCell.new(10, 10)
     S.sound = function() end                                                    -- no sound card here
     getCell = function() return { getZombieList = function() return { size = function() return #zeds end, get = function(_, i) return zeds[i + 1] end } end, getGridSquare = function(_, x, y) return SQUARE and SQUARE(x, y) or nil end } end
     me, npc = newPlayer(10000.5, 10000.5), newPlayer(10000.5, 10000.5)
     getSpecificPlayer = function(n) if n == 0 then return me end end
-    check("sandbox options reach Lua", SandboxVars.SpawnChunk2 and SandboxVars.SpawnChunk2.BoundarySize == 50 and SandboxVars.SpawnChunk2.UnlockPattern == 1)
-    check("mod is on", S.on())
-    check("texts", getText("IGUI_SC2_Locked") ~= "IGUI_SC2_Locked", getText("IGUI_SC2_Locked"))
+    check("sandbox options reach Lua", SandboxVars.Chunkman and SandboxVars.Chunkman.BoundarySize == 50 and SandboxVars.Chunkman.UnlockPattern == 1)
+    check("just having the mod: off", not S.on() and SandboxVars.Chunkman.Enabled == false)
+    challengeWorld(); check("in a world from the Challenge menu: on", S.on())
+    check("texts", getText("IGUI_Chunkman_Locked") ~= "IGUI_Chunkman_Locked", getText("IGUI_Chunkman_Locked"))
 end)
 
 section("grid", function()
     step(me, 0, 0)
-    local g = me:getModData().SpawnChunk2
+    local g = me:getModData().Chunkman
     check("made around the start", g and g.x0 == 9950 and g.y0 == 9950 and g.size == 101)
     check("first and last tile in, next ones out", S.allowed(9950, 9950) and S.allowed(10050.99, 10050.99) and not S.allowed(9949.99, 10000) and not S.allowed(10051, 10000))
     for _, c in ipairs({ { 0, 0 }, { -200, 300 }, { 900, -900 } }) do local a, b = S.unkey(k(c[1], c[2])); check("key " .. c[1] .. "," .. c[2], a == c[1] and b == c[2]) end
@@ -74,7 +78,7 @@ section("only the player", function()
     npc:setX(10050.9); npc:setY(10000.5); npc:getModData().x = 1
     for _ = 1, 50 do step(npc, 0.09, 0) end
     check("a companion walks through", npc:getX() > 10055, npc:getX())
-    check("and gets no grid", npc:getModData().SpawnChunk2 == nil and S.owner == me)
+    check("and gets no grid", npc:getModData().Chunkman == nil and S.owner == me)
 end)
 
 section("outside anyway", function()
@@ -113,7 +117,7 @@ section("chunks", function()
 end)
 
 section("character", function()
-    put(10000.5, 10000.5); S.newGrid(me); S.complete(k(0, 0)); local g = me:getModData().SpawnChunk2
+    put(10000.5, 10000.5); S.newGrid(me); S.complete(k(0, 0)); local g = me:getModData().Chunkman
     S.owner, S.grid = nil, nil                                                  -- as after loading the save
     step(me, 0, 0)
     check("found again after loading", S.grid == g and S.count(S.DONE) == 1)
@@ -123,7 +127,7 @@ section("character", function()
     local function walk(t) for a, b in pairs(t) do local ta, tb = type(a), type(b); if ta ~= "string" and ta ~= "number" then plain = false end; if tb == "table" then walk(b) elseif tb ~= "number" and tb ~= "boolean" then plain = false end end end
     walk(g); check("holds only what the game can save", plain)
     local old = me; me = newPlayer(8000.5, 7000.5); step(me, 0, 0)
-    check("a new character gets a new grid", S.owner == me and S.grid.x0 == 7950 and S.grid.y0 == 6950 and old:getModData().SpawnChunk2 == g)
+    check("a new character gets a new grid", S.owner == me and S.grid.x0 == 7950 and S.grid.y0 == 6950 and old:getModData().Chunkman == g)
     me = old; step(me, 0, 0); check("and the old one is untouched", S.grid == g)
 end)
 
@@ -140,20 +144,35 @@ section("border", function()
     -- an uneven shape with a gate, compared tile by tile with the rule itself
     for _, c in ipairs({ { 1, 0 }, { 2, 0 }, { 2, 1 }, { 0, -1 }, { -1, -1 } }) do st[k(c[1], c[2])] = S.DONE end
     st[k(3, 1)] = S.AVAIL; S.rev = S.rev + 1
-    local seen, wrong, n = tiles(), 0, 0
+    local seen, wrong, n, blue = tiles(), 0, 0, 0
     for x = 9950 - 102, 9950 + 4 * 101 + 1 do for y = 9950 - 102, 9950 + 2 * 101 + 1 do
-        local here, wall, gate = st[S.keyAt(x, y)], false, false
+        local here, wall, gate, back = st[S.keyAt(x, y)], false, false, false
         if here and here ~= S.AVAIL then
             for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
                 local o = st[S.keyAt(x + d[1], y + d[2])]
-                if o == nil then wall = true elseif o == S.AVAIL then gate = true end
+                if o == nil then wall = true elseif o == S.AVAIL then gate = true elseif here == S.OPEN and o == S.DONE then back = true end
             end
         end
         local t = seen[x * 100000 + y] or {}
-        if (t.wall or false) ~= wall or (t.gate or false) ~= gate then wrong = wrong + 1 end
-        if wall or gate then n = n + 1 end
+        if (t.wall or false) ~= wall or (t.gate or false) ~= gate or (t.back or false) ~= back then wrong = wrong + 1 end
+        if wall or gate or back then n = n + 1 end
+        if back then blue = blue + 1 end
     end end
     check("strips cover exactly the border tiles", wrong == 0, n .. " tiles, " .. #S.strips() .. " strips, " .. wrong .. " wrong")
+    check("blue only around the chunk being played", blue == 201, blue .. " tiles")          -- two sides of 101 sharing a corner
+    local function backs() local t = {}; for _, s in ipairs(S.strips()) do if s[5] == "back" then table.insert(t, s[1] .. "," .. s[2] .. "-" .. s[3] .. "," .. s[4]) end end; table.sort(t); return table.concat(t, " ") end
+    S.newGrid(me); check("first chunk: no blue", backs() == "")
+    S.complete(k(0, 0)); check("completed, nothing being played: no blue", backs() == "")
+    S.enter(k(1, 0)); check("next chunk entered: blue on its near side", backs() == "10051,9950-10052,10051", backs())
+    S.complete(k(1, 0)); check("that one completed: blue gone", backs() == "")
+    S.enter(k(1, 1)); check("turned a corner: blue on the new chunk only", backs() == "10051,10051-10152,10052", backs())
+    S.enter(k(0, 0)); check("walking back into an old chunk: blue stays", backs() == "10051,10051-10152,10052" and S.active() == k(1, 1))
+    set("UnlockPattern", 2); S.newGrid(me); S.complete(k(0, 0)); S.enter(k(1, 0)); S.enter(k(-1, 0)); local west = backs(); S.enter(k(1, 0))
+    check("several open chunks: blue follows the one you play", west == "9949,9950-9950,10051" and backs() == "10051,9950-10052,10051", west .. " / " .. backs()); set("UnlockPattern", 1)
+    local colours, draw = {}, addAreaHighlightForPlayer; put(10060.5, 10000.5)
+    addAreaHighlightForPlayer = function(_, _, _, _, _, _, r, g, b, a) for _, v in ipairs({ r, g, b, a }) do if type(v) ~= "number" then colours.bad = true end end; if b > 0.9 and r < 0.3 then colours.blue = true end end
+    S.drawBorder(); addAreaHighlightForPlayer = draw; check("and it is drawn in blue", colours.blue and not colours.bad)
+    put(10000.5, 10000.5); S.newGrid(me)
     local calls, real = 0, addAreaHighlightForPlayer
     check("the game has the drawing call", real ~= nil)
     addAreaHighlightForPlayer = function() calls = calls + 1 end
@@ -163,11 +182,12 @@ section("border", function()
 end)
 
 section("map", function()
-    local n, badArgs = 0, 0
-    local ui = { width = 1920, height = 1080, drawPolygon = function(_, _, ...) n = n + 1; for _, v in ipairs({ ... }) do if type(v) ~= "number" or v ~= v then badArgs = badArgs + 1 end end end }
+    local n, badArgs, blue = 0, 0, 0
+    put(10000.5, 10000.5); S.newGrid(me); S.complete(k(0, 0)); S.enter(k(1, 0))       -- 2 chunks, 6 strips of red and 1 of blue
+    local ui = { width = 1920, height = 1080, drawPolygon = function(_, _, ...) n = n + 1; local a = { ... }; if a[11] and a[11] > 0.9 and a[12] == 0.9 then blue = blue + 1 end; for _, v in ipairs({ ... }) do if type(v) ~= "number" or v ~= v then badArgs = badArgs + 1 end end end }
     local function at(scale, iso) return { worldToUIX = function(_, x, y) x, y = x - 10000, y - 10000; return 960 + (iso and (x - y) or x) * scale end, worldToUIY = function(_, x, y) x, y = x - 10000, y - 10000; return 540 + (iso and (x + y) / 2 or y) * scale end } end
     for _, iso in ipairs({ false, true }) do
-        ui.mapAPI = at(0.5, iso); n = 0; S.drawMap(ui); check("draws chunks and border" .. (iso and " (tilted map)" or ""), n >= 7 and badArgs == 0, n .. " shapes")
+        ui.mapAPI = at(0.5, iso); n, blue = 0, 0; S.drawMap(ui); check("draws chunks and border, one blue line" .. (iso and " (tilted map)" or ""), n == 2 + #S.strips() and blue == 1 and badArgs == 0, n .. " shapes, " .. blue .. " blue")
     end
     ui.mapAPI = { worldToUIX = function(_, x) return x + 1e6 end, worldToUIY = function(_, _, y) return y end }; n = 0; S.drawMap(ui); check("nothing when off screen", n == 0)
     check("the map's own function is wrapped", ISWorldMap.prerender ~= nil and ISUIElement.drawPolygon ~= nil)
@@ -188,6 +208,60 @@ section("menu", function()
     opts[2].f(); check("completes the chunk", S.count(S.DONE) == 1 and S.count(S.AVAIL) == 4)
     opts[5].f(); check("starts over as Zero to Hero", S.count(S.DONE) == 0 and S.count(S.OPEN) == 1 and S.grid.type == S.HERO)
     set("TestMenu", false)
+end)
+
+section("challenge menu", function()
+    ChallengeList = {}; triggerEvent("OnChallengeQuery")
+    local ours, names, others = {}, {}, 0
+    for _, c in ipairs(ChallengeList) do if S.entries[c.kind] == c then table.insert(ours, c); table.insert(names, c.name) else others = others + 1; if string.find(c.name, "Challenge_", 1, true) then others = -99 end end end
+    check("three entries, beside the game's own", #ours == 3 and others >= 6, table.concat(names, " | ") .. ", " .. others .. " others")
+    check("names and short texts", names[1] == "Chunkman: Purge" and names[3] == "Chunkman: Zero to Hero" and #ours[1].description < 165 and string.find(ours[1].description, "The Chunkman Challenge", 1, true) == 1)
+    check("the pictures are there", getTexture == nil or (fileExists(ours[1].image) and fileExists(ours[1].preview)))
+    local o = getSandboxOptions()
+    for kind, c in ipairs(ours) do
+        o:resetToDefault(); o:toLua(); c.OnInitWorld(); o:resetToDefault(); o:updateFromLua(); o:toLua()             -- as the game does for a new world
+        local day, size = SandboxVars.DayLength, SandboxVars.Chunkman.BoundarySize
+        put(10000.5, 10000.5); S.owner, S.grid = nil, nil; me:getModData().Chunkman = nil; step(me, 0, 0)
+        check(c.name .. " starts that challenge", SandboxVars.Chunkman.ChallengeType == kind and S.grid.type == kind and size == 50 and day == 4, S.grid.type)
+    end
+    -- any of the three may be picked when a save is loaded: the game then reads the saved settings back
+    set("ChallengeType", 2); local saved = o:newCopy(); ours[1].OnInitWorld(); o:copyValuesFrom(saved); o:toLua(); check("a loaded save keeps its own challenge", SandboxVars.Chunkman.ChallengeType == 2)
+    o:resetToDefault(); o:toLua()
+    doChallenge(ours[2])
+    check("the game knows the mode the saves go under", tostring(getCore():getGameMode()) == "Challenges" and getCore():isChallenge() and getCore():getChallengeID() == "ChunkmanTime", tostring(getCore():getGameMode()))
+    doChallenge({ id = "x", gameMode = "Some Mod", world = "Muldraugh, KY" }); check("a name of our own would be lost (why ours is the game's)", getCore():getGameMode() == nil, tostring(getCore():getGameMode())); doChallenge(ours[2])
+    local r = ChallengeData.getSpawnRegion(); local list = r and r[1].points.unemployed; local bad, towns = 0, {}
+    for _, q in ipairs(list) do if type(q.posX) ~= "number" or type(q.posY) ~= "number" or type(q.posZ) ~= "number" then bad = bad + 1 end
+        towns[q.posY < 6300 and "Riverside" or q.posY < 7500 and "West Point" or q.posX < 9000 and "Rosewood" or "Muldraugh"] = true end
+    check("starts in one of four towns", #r == 1 and #list >= 60 and bad == 0 and towns.Riverside and towns["West Point"] and towns.Rosewood and towns.Muldraugh, #list .. " places")
+    local text, pages = nil, 0
+    local screen = { viewDimensions = { previewWidth = 1400.7, previewHeight = 480.2 }, richText = { paginate = function() pages = pages + 1 end }, selectedItem = { data = { challenge = ours[1], thumb = ours[1].image } } }
+    NewGameScreen.updatePreview(screen); text = screen.richText.text
+    check("our picture in the large preview", text == " <IMAGECENTRE:media/textures/Chunkman/preview.png,1400,480> " and pages == 1, text)
+    screen.selectedItem.data = { thumb = "a.png", video = "Apocalypse.bik" }; NewGameScreen.updatePreview(screen); check("videos for the others", string.find(screen.richText.text, "VIDEOCENTRE:Apocalypse.bik", 1, true) ~= nil and pages == 2)
+    challengeWorld()
+end)
+
+section("other modes", function()
+    local o = getSandboxOptions(); local index = 0
+    for i = 0, o:getNumOptions() - 1 do local x = o:getOptionByIndex(i); if string.find(x:asConfigOption():getName(), "Chunkman.", 1, true) == 1 then index = index + 1; if x:getPageName() ~= nil then index = -99 end end end
+    check("settings saved with the world, but no page in the sandbox options", index == 16, index)
+    for _, mode in ipairs({ "Sandbox", "Apocalypse", "In The Woods", "Some Mod" }) do for _, saved in ipairs({ false, true }) do       -- true: made with version 0.3
+        o:resetToDefault(); o:set("Chunkman.Enabled", saved); o:toLua(); getWorld():setGameMode(mode)
+        put(10000.5, 10000.5); S.owner, S.grid = nil, nil; me:getModData().Chunkman = nil; said = {}
+        for _ = 1, 1000 do step(me, 0.09, 0) end
+        minutes(3); S.onZombieDead(zed(10001, 10001)); me:LevelPerk(Perks.Woodwork); S.syncHud()
+        local drawn, real = 0, addAreaHighlightForPlayer; addAreaHighlightForPlayer = function() drawn = drawn + 1 end; S.drawBorder(); addAreaHighlightForPlayer = real
+        local entries = 0; S.menu(0, { addOption = function() entries = entries + 1; return {} end, addSubMenu = function() entries = entries + 1 end }, {}, false)
+        check(mode .. (saved and ", old save" or "") .. ": no wall, chunks, border, panel, menu or messages", me:getX() > 10085 and me:getModData().Chunkman == nil and S.grid == nil and drawn == 0 and entries == 0 and not S.hudWanted() and #said == 0, string.format("walked to %.0f", me:getX()))
+    end end
+    -- an old save in another mode, with chunks already in it: left alone as well
+    challengeWorld(); put(10000.5, 10000.5); S.newGrid(me); S.complete(k(0, 0)); getWorld():setGameMode("Sandbox"); for _ = 1, 3000 do step(me, 0, 0.09) end
+    check("an old Sandbox save with chunks: free to go", me:getY() > 10260 and not S.hudWanted(), me:getY())
+    o:resetToDefault(); o:toLua(); doChallenge({ id = "x", gameMode = "Challenges", world = "Muldraugh, KY" }); check("another mod's challenge under the same mode: off", not S.on())
+    challengeWorld(2); o:updateFromLua(); local saved = o:newCopy(); o:resetToDefault(); o:toLua(); S.entries[1].OnInitWorld(); o:copyValuesFrom(saved); o:toLua()
+    check("a challenge save loaded again: on, same challenge", S.on() and SandboxVars.Chunkman.ChallengeType == 2)
+    o:resetToDefault(); o:toLua(); challengeWorld()
 end)
 
 section("vehicle", function()
@@ -323,12 +397,12 @@ end)
 section("panel", function()
     local function show(name, want) local a, b, c, d = S.hudText(); check(name, b == want and type(d) == "number", a .. " | " .. tostring(b) .. " | " .. tostring(c) .. " | " .. tostring(d)) end
     me = newPlayer(10000.5, 10000.5)                                            -- the last one has mastered everything
-    start(S.PURGE); show("counting", getText("IGUI_SC2_Counting"))
+    start(S.PURGE); show("counting", getText("IGUI_Chunkman_Counting"))
     minutes(1); S.onZombieDead(zed(10001, 10001)); show("kills", "Kills: 1 / 5")
-    S.finish(k(0, 0)); show("completed", getText("IGUI_SC2_Next"))
+    S.finish(k(0, 0)); show("completed", getText("IGUI_Chunkman_Next"))
     start(S.TIME); S.info(k(0, 0)).hours = 3.26; show("time", "Time: 3.3 / 12 h")
-    start(S.HERO); show("first chunk", getText("IGUI_SC2_NeedLevel")); S.complete(k(0, 0)); east(); minutes(15); show("settling in", "Settling in: 45 min")
-    S.syncHud(); local h = SChunkHud:new(1, 1, 180, 60); h.at = 0; h:refresh(); check("panel fits its text", h.width >= 180 and h.height > 50, h.width .. " x " .. h.height)
+    start(S.HERO); show("first chunk", getText("IGUI_Chunkman_NeedLevel")); S.complete(k(0, 0)); east(); minutes(15); show("settling in", "Settling in: 45 min")
+    S.syncHud(); local h = ChunkmanHud:new(1, 1, 180, 60); h.at = 0; h:refresh(); check("panel fits its text", h.width >= 180 and h.height > 50, h.width .. " x " .. h.height)
 end)
 
 section("upgrade", function()

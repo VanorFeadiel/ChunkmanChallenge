@@ -1,14 +1,19 @@
-# Spawn Chunk Challenges 2
+# The Chunkman Challenge
 
-Rewrite of https://github.com/VanorFeadiel/SpawnChunkChallenges (that repo is untouched) for Project Zomboid 42.23, single player.
-Version 0.2: chunk grid, invisible wall, ground border, map, progress panel and the three challenges.
+Inspired by Private Lime's Chunkman challenge.
+
+Rewrite of https://github.com/VanorFeadiel/SpawnChunkChallenges (that repo is untouched; up to version 0.2 this mod was called Spawn Chunk Challenges 2) for Project Zomboid 42.23, single player.
+Version 0.5: chunk grid, invisible wall, ground border, map, progress panel, the three challenges, and their entries in the Challenge menu.
 
 ## Install
-Needs Build 42.22 or later. Choose Code > Download ZIP on GitHub, copy the folder `SpawnChunkChallenges2` into `%USERPROFILE%\Zomboid\mods`,
-and enable the mod for your save. Do not enable it together with the original mod.
+Needs Build 42.22 or later. Choose Code > Download ZIP on GitHub, copy the folder `ChunkmanChallenge` into `%USERPROFILE%\Zomboid\mods`
+and enable the mod in the main menu. Do not enable it together with the original mod. A save made with version 0.2 or older does not carry over.
+
+Then New game > Challenges > **Chunkman: Purge**, **Time** or **Zero to Hero** (default settings, a random house in Muldraugh, West Point,
+Riverside or Rosewood). In every other game mode the mod does nothing.
 
 ## The challenges
-Chosen in the sandbox options; a character keeps the one he or she started with.
+Chosen in the Challenge menu; a character keeps the one he or she started with.
 
 | Challenge | A chunk is completed by |
 |---|---|
@@ -31,13 +36,14 @@ for ten game minutes, one is added 20 tiles outside the border, and after three 
 ## How it works
 | File (source/lua) | What it does |
 |---|---|
-| shared/SpawnChunk2_Core.lua | The grid and its rules. One small table in the character's mod data; everything else is worked out from it. |
-| client/SpawnChunk2_Wall.lua | The wall, and opening a chunk by walking into it. |
-| client/SpawnChunk2_Challenges.lua | The three challenges and the zombie supply. Runs on kills, skill levels and game minutes, never every frame. |
-| client/SpawnChunk2_Hud.lua | The progress panel (drag it; hide it from the right-click menu). |
-| client/SpawnChunk2_Border.lua | Border on the ground: red = closed, green = you may go through. |
-| client/SpawnChunk2_Map.lua | Chunks on the world map: yellow = being played, blue = done, green = available. |
-| client/SpawnChunk2_TestMenu.lua | Right-click menu. With the option "Test entries", or in debug mode: complete a chunk, start any challenge over. |
+| shared/Chunkman_Core.lua | The grid and its rules. One small table in the character's mod data; everything else is worked out from it. |
+| client/Chunkman_Wall.lua | The wall, and opening a chunk by walking into it. |
+| client/Chunkman_Challenges.lua | The three challenges and the zombie supply. Runs on kills, skill levels and game minutes, never every frame. |
+| client/Chunkman_Hud.lua | The progress panel (drag it; hide it from the right-click menu). |
+| client/Chunkman_Border.lua | Border on the ground: red = closed, green = the way to a new chunk, blue = between the chunk being played and the ones already unlocked. |
+| client/Chunkman_Map.lua | Chunks on the world map: yellow = being played, blue = done, green = available. |
+| client/Chunkman_Menu.lua | The three entries in the game's Challenge menu. |
+| client/Chunkman_TestMenu.lua | Right-click menu. With the option "Test entries", or in debug mode: complete a chunk, start any challenge over. |
 
 - **Wall on foot.** The game adds each step to `nextX/nextY`, fires `OnPlayerUpdate`, and only then moves the player. The mod
   changes the next position in between. Nothing exists in the world, so nothing else can collide with it. Only the object
@@ -47,6 +53,11 @@ for ten game minutes, one is added 20 tiles outside the border, and after three 
 - **In a vehicle.** The physics engine moves it, so the mod brakes ahead of the wall and, at the wall, puts the vehicle back where
   it was the update before. Its centre stays 2 tiles inside, so that you get out on your side.
 - **Border.** `addAreaHighlightForPlayer` lasts one frame, so there is nothing to clean up and nothing that can pile up.
+- **Only from the Challenge menu.** `S.on` asks for the setting `Enabled`, which only the three entries switch on, and for the game mode
+  "Challenges". The mod's settings have no page in the sandbox options, because they would do nothing there: the challenges use the defaults
+  in `source/media/sandbox-options.txt`. The "options" named in this file are those settings.
+- **Challenge menu.** The saves go under the game's own mode "Challenges": the game does not know a mode named by a mod, and would put the
+  saves in a folder `null` and not recognize them when loaded. Which of the three it is, is in the save's sandbox settings.
 - No-clip (debug) turns the wall off.
 
 ## Known limits
@@ -55,7 +66,9 @@ for ten game minutes, one is added 20 tiles outside the border, and after three 
 - Any zombie death counts as a kill, also by a companion or by fire, as in the old mod.
 
 ## Commands
-- Build: `python tools\pack.py` makes the folder `SpawnChunkChallenges2` from `source`. Change files in `source`, not in the built folder.
+- Build: `python tools\pack.py` makes the folder `ChunkmanChallenge` from `source`. Change files in `source`, not in the built folder.
+- Pictures: `tools\pictures.ps1 -capture screenshot.png` makes the pictures for the Challenge menu and the mod list from a screenshot
+  (`-x -y -part` choose the part shown), then build. Without `-capture` it makes a simple drawing.
 - Test (about 25 s, no graphics, own data folders): `test\run.ps1`. It runs only on the author's PC: it uses fixed paths and borrows its
   harness from two other projects that are not in this repository.
   Vehicle physics, the end of each player update, zombies, the clock and the screen are stand-ins there: look, feel and

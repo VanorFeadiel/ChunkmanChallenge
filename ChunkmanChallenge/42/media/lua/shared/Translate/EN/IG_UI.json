@@ -1,0 +1,23 @@
+{
+    "IGUI_Chunkman_Locked": "This chunk is locked",
+    "IGUI_Chunkman_Entered": "New chunk opened",
+    "IGUI_Chunkman_Completed": "Chunk completed",
+    "IGUI_Chunkman_Purge": "Purge",
+    "IGUI_Chunkman_Time": "Time",
+    "IGUI_Chunkman_Hero": "Zero to Hero",
+    "IGUI_Chunkman_Chunks": "Chunks completed: %1",
+    "IGUI_Chunkman_Kills": "Kills: %1 / %2",
+    "IGUI_Chunkman_Counting": "Counting the zombies...",
+    "IGUI_Chunkman_Hours": "Time: %1 / %2 h",
+    "IGUI_Chunkman_Away": "Does not count: you are outside the chunk being played",
+    "IGUI_Chunkman_NeedLevel": "Gain a skill level to complete this chunk",
+    "IGUI_Chunkman_Settle": "Settling in: %1 min",
+    "IGUI_Chunkman_Banked": "Skill levels banked: %1",
+    "IGUI_Chunkman_Next": "Walk into a green chunk",
+    "IGUI_Chunkman_Free": "All skills mastered: you are free!",
+    "IGUI_Chunkman_Menu": "Chunkman",
+    "IGUI_Chunkman_HideHud": "Hide the progress",
+    "IGUI_Chunkman_ShowHud": "Show the progress",
+    "IGUI_Chunkman_Complete": "Test: complete this chunk",
+    "IGUI_Chunkman_Restart": "Test: start over from here (%1)"
+}

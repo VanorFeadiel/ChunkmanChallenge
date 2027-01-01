@@ -2,7 +2,7 @@
 # Three parts run at the same time: the wall on foot and the chunks; drawing, menu, vehicles and speed; the challenges.
 param([string[]]$parts = @('foot', 'draw', 'rules'))
 $p = 'C:\llm\local-llm-setup\spawn-chunk'; $t = "$p\test"; $py = 'C:\llm\venv\Scripts\python.exe'; $other = 'C:\llm\local-llm-setup\project-capitalism\test'
-$g = 'C:\Program Files (x86)\Steam\steamapps\common\ProjectZomboid'; $id = 'SpawnChunkChallenges2'; $u = New-Object Text.UTF8Encoding $false; $jobs = @()
+$g = 'C:\Program Files (x86)\Steam\steamapps\common\ProjectZomboid'; $id = 'ChunkmanChallenge'; $u = New-Object Text.UTF8Encoding $false; $jobs = @()
 & $py "$p\tools\pack.py"; if ($LASTEXITCODE) { exit 1 }
 $w = [Diagnostics.Stopwatch]::StartNew()
 foreach ($part in $parts) {
@@ -20,6 +20,6 @@ foreach ($part in $parts) {
 }
 foreach ($x in $jobs) {
   if ($x.java.WaitForExit([Math]::Max(1000, 100000 - $w.ElapsedMilliseconds))) { "== $($x.part): exit $($x.java.ExitCode), $([int]$w.Elapsed.TotalSeconds) s" } else { $x.java.Kill(); "== $($x.part): timed out" }
-  $r = Get-ChildItem $x.folder -Recurse -Filter sc2_test.txt | Select-Object -First 1
+  $r = Get-ChildItem $x.folder -Recurse -Filter chunkman_test.txt | Select-Object -First 1
   if ($r) { [IO.File]::ReadAllText($r.FullName) } else { 'no result file'; Get-Content "$($x.folder)\run.err" -Tail 20; Get-Content "$($x.folder)\run.log" -Tail 30 }
 }

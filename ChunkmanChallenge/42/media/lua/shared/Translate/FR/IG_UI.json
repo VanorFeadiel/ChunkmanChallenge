@@ -1,0 +1,23 @@
+{
+    "IGUI_Chunkman_Locked": "Ce secteur est verrouillé",
+    "IGUI_Chunkman_Entered": "Nouveau secteur ouvert",
+    "IGUI_Chunkman_Completed": "Secteur terminé",
+    "IGUI_Chunkman_Purge": "Purge",
+    "IGUI_Chunkman_Time": "Temps",
+    "IGUI_Chunkman_Hero": "De zéro à héros",
+    "IGUI_Chunkman_Chunks": "Secteurs terminés : %1",
+    "IGUI_Chunkman_Kills": "Zombies tués : %1 / %2",
+    "IGUI_Chunkman_Counting": "Décompte des zombies...",
+    "IGUI_Chunkman_Hours": "Temps : %1 / %2 h",
+    "IGUI_Chunkman_Away": "Ne compte pas : vous êtes hors du secteur en cours",
+    "IGUI_Chunkman_NeedLevel": "Gagnez un niveau de compétence pour terminer ce secteur",
+    "IGUI_Chunkman_Settle": "Installation : %1 min",
+    "IGUI_Chunkman_Banked": "Niveaux en réserve : %1",
+    "IGUI_Chunkman_Next": "Entrez dans un secteur vert",
+    "IGUI_Chunkman_Free": "Toutes les compétences sont maîtrisées : vous êtes libre!",
+    "IGUI_Chunkman_Menu": "Chunkman",
+    "IGUI_Chunkman_HideHud": "Masquer la progression",
+    "IGUI_Chunkman_ShowHud": "Afficher la progression",
+    "IGUI_Chunkman_Complete": "Essai : terminer ce secteur",
+    "IGUI_Chunkman_Restart": "Essai : recommencer à partir d'ici (%1)"
+}
