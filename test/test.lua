@@ -4,7 +4,7 @@ local w = getFileWriter("chunkman_test.txt", true, false)
 local bad = 0
 local function out(s) w:write(tostring(s) .. "\r\n") end
 local function check(name, ok, extra) if not ok then bad = bad + 1 end; out((ok and "PASS " or "FAIL ") .. name .. (extra ~= nil and ("  " .. tostring(extra)) or "")) end
-local PARTS = { purge = "rules", kills = "rules", time = "rules", hero = "rules", spawner = "rules", panel = "rules", upgrade = "rules", border = "draw", map = "draw", menu = "draw", vehicle = "draw", speed = "draw", ["challenge menu"] = "draw", ["other modes"] = "draw" }
+local PARTS = { purge = "rules", kills = "rules", time = "rules", hero = "rules", spawner = "rules", panel = "rules", upgrade = "rules", border = "draw", map = "draw", menu = "draw", vehicle = "draw", speed = "draw", ["challenge menu"] = "draw", ["other modes"] = "draw", ["map and options"] = "draw" }
 local function section(name, f)
     if name ~= "setup" and (PARTS[name] or "foot") ~= PART then return end
     local t = getTimestampMs(); out("--- " .. name); local ok, e = pcall(f); out(string.format("    (%d ms)", getTimestampMs() - t)); if not ok then bad = bad + 1; out("FAIL " .. name .. " stopped: " .. tostring(e)) end
@@ -33,7 +33,9 @@ local function put(x, y) me:setX(x); me:setY(y) end
 local function k(cx, cy) return S.key(cx, cy) end
 
 -- as in a world started from the Challenge menu
-function challengeWorld(kind) doChallenge(S.entries[kind or 1]); S.entries[kind or 1].OnInitWorld(); getSandboxOptions():set("Chunkman.Enabled", true) end
+function challengeWorld(kind) getWorld():setGameMode("Sandbox"); S.mark(S.entries[kind or 1]) end
+-- and one from versions 0.3 to 0.5
+function oldWorld(kind) doChallenge(S.entries[kind or 1]); S.entries[kind or 1].OnInitWorld(); getSandboxOptions():set("Chunkman.Enabled", true) end
 
 section("setup", function()
     cell = IsoCell.new(10, 10)
@@ -43,6 +45,7 @@ section("setup", function()
     getSpecificPlayer = function(n) if n == 0 then return me end end
     check("sandbox options reach Lua", SandboxVars.Chunkman and SandboxVars.Chunkman.BoundarySize == 50 and SandboxVars.Chunkman.UnlockPattern == 1)
     check("just having the mod: off", not S.on() and SandboxVars.Chunkman.Enabled == false)
+    oldWorld(); check("in a challenge world from version 0.5: on", S.on()); getSandboxOptions():resetToDefault(); getSandboxOptions():toLua()
     challengeWorld(); check("in a world from the Challenge menu: on", S.on())
     check("texts", getText("IGUI_Chunkman_Locked") ~= "IGUI_Chunkman_Locked", getText("IGUI_Chunkman_Locked"))
 end)
@@ -219,7 +222,7 @@ section("challenge menu", function()
     check("the pictures are there", getTexture == nil or (fileExists(ours[1].image) and fileExists(ours[1].preview)))
     local o = getSandboxOptions()
     for kind, c in ipairs(ours) do
-        o:resetToDefault(); o:toLua(); c.OnInitWorld(); o:resetToDefault(); o:updateFromLua(); o:toLua()             -- as the game does for a new world
+        o:resetToDefault(); o:toLua(); doChallenge(c); c.OnInitWorld(); o:resetToDefault(); o:updateFromLua(); o:toLua()             -- as the game does for a new world
         local day, size = SandboxVars.DayLength, SandboxVars.Chunkman.BoundarySize
         put(10000.5, 10000.5); S.owner, S.grid = nil, nil; me:getModData().Chunkman = nil; step(me, 0, 0)
         check(c.name .. " starts that challenge", SandboxVars.Chunkman.ChallengeType == kind and S.grid.type == kind and size == 50 and day == 4, S.grid.type)
@@ -244,8 +247,8 @@ end)
 
 section("other modes", function()
     local o = getSandboxOptions(); local index = 0
-    for i = 0, o:getNumOptions() - 1 do local x = o:getOptionByIndex(i); if string.find(x:asConfigOption():getName(), "Chunkman.", 1, true) == 1 then index = index + 1; if x:getPageName() ~= nil then index = -99 end end end
-    check("settings saved with the world, but no page in the sandbox options", index == 16, index)
+    for i = 0, o:getNumOptions() - 1 do local x = o:getOptionByIndex(i); local n = x:asConfigOption():getName(); if string.find(n, "Chunkman.", 1, true) == 1 then index = index + 1; if (x:getPageName() == nil) ~= (n == "Chunkman.Enabled" or n == "Chunkman.Started" or n == "Chunkman.ChallengeType") then index = -99 end end end
+    check("settings on our page, except the three the menu decides", index == 17, index)
     for _, mode in ipairs({ "Sandbox", "Apocalypse", "In The Woods", "Some Mod" }) do for _, saved in ipairs({ false, true }) do       -- true: made with version 0.3
         o:resetToDefault(); o:set("Chunkman.Enabled", saved); o:toLua(); getWorld():setGameMode(mode)
         put(10000.5, 10000.5); S.owner, S.grid = nil, nil; me:getModData().Chunkman = nil; said = {}
@@ -256,12 +259,67 @@ section("other modes", function()
         check(mode .. (saved and ", old save" or "") .. ": no wall, chunks, border, panel, menu or messages", me:getX() > 10085 and me:getModData().Chunkman == nil and S.grid == nil and drawn == 0 and entries == 0 and not S.hudWanted() and #said == 0, string.format("walked to %.0f", me:getX()))
     end end
     -- an old save in another mode, with chunks already in it: left alone as well
-    challengeWorld(); put(10000.5, 10000.5); S.newGrid(me); S.complete(k(0, 0)); getWorld():setGameMode("Sandbox"); for _ = 1, 3000 do step(me, 0, 0.09) end
+    oldWorld(); put(10000.5, 10000.5); S.newGrid(me); S.complete(k(0, 0)); getWorld():setGameMode("Sandbox"); for _ = 1, 3000 do step(me, 0, 0.09) end
     check("an old Sandbox save with chunks: free to go", me:getY() > 10260 and not S.hudWanted(), me:getY())
     o:resetToDefault(); o:toLua(); doChallenge({ id = "x", gameMode = "Challenges", world = "Muldraugh, KY" }); check("another mod's challenge under the same mode: off", not S.on())
-    challengeWorld(2); o:updateFromLua(); local saved = o:newCopy(); o:resetToDefault(); o:toLua(); S.entries[1].OnInitWorld(); o:copyValuesFrom(saved); o:toLua()
-    check("a challenge save loaded again: on, same challenge", S.on() and SandboxVars.Chunkman.ChallengeType == 2)
+    o:resetToDefault(); o:toLua(); oldWorld(2); o:updateFromLua(); local saved = o:newCopy(); o:resetToDefault(); o:toLua(); S.entries[1].OnInitWorld(); o:copyValuesFrom(saved); o:toLua()
+    check("a challenge save from version 0.5 loaded again: on, same challenge", S.on() and SandboxVars.Chunkman.ChallengeType == 2)
     o:resetToDefault(); o:toLua(); challengeWorld()
+end)
+
+section("map and options", function()
+    local o, shown, main = getSandboxOptions(), nil, MainScreen.instance
+    local function screen(name, class) return setmetatable({ name = name, setVisible = function(self, v) if v then shown = name end end }, { __index = class }) end
+    local function button(what) return { internal = what } end
+    local function box(text) return { getText = function(b) return b.text end, setText = function(b, t) b.text = t end, getInternalText = function(b) return b.text end, text = text } end
+    o:resetToDefault(); o:toLua()
+    -- the game's own screens, without their drawing: the code behind the buttons is the real one
+    local maps = screen("map", MapSpawnSelect); maps.textEntry, maps.seedTextBox = box("2027-01-01_00-00-00"), box("seed")
+    maps.fillList = function(self) self.listbox = { selected = 1, items = {} }; for _, r in ipairs(self:getSpawnRegions()) do table.insert(self.listbox.items, { item = { name = r.name, region = r } }) end end
+    local sand = setmetatable({ presets = { { name = "Apocalypse" } }, presetList = { selected = 1 } }, { __index = SandboxOptionsScreen })
+    local base = ISPanelJoypad.setVisible; ISPanelJoypad.setVisible = function(self, v) if self == sand then if v then shown = "options" end else base(self, v) end end
+    sand.listbox = setmetatable({ items = {}, count = 0, selected = 1, itemheight = 20, getScrollHeight = function() return 0 end, setScrollHeight = function() end }, { __index = ISScrollingListBox })
+    sand.onMouseDownListbox = function(self, item) self.currentPanel = item.panel end
+    for _, page in ipairs(ServerSettingsScreen.getSandboxSettingsTable()) do sand.listbox:addItem(page.name, { page = page, panel = { title = page.name } }) end
+    local pages = #sand.listbox.items; sand:onMouseDownListbox(sand.listbox.items[1].item); local firstPage = sand.listbox.items[1].text
+    sand.controls = { ["Chunkman.BoundarySize"] = box("30"), ["Chunkman.UnlockPattern"] = { selected = 2 }, ["Zombies"] = { selected = 2 } }
+    local function ourPage() for i, v in ipairs(sand.listbox.items) do if v.text == "The Chunkman Challenge" then return i end end end
+    check("the page of settings exists, with its name", ourPage() ~= nil and #sand.listbox.items[ourPage()].item.page.settings == 14, pages .. " pages")
+    MainScreen.instance = { setDefaultSandboxVars = MainScreen.setDefaultSandboxVars, charCreationProfession = screen("character"), sandOptions = sand }
+    local keepMap, keepWorld = MapSpawnSelect.instance, WorldSelect.instance
+    MapSpawnSelect.instance, WorldSelect.instance = maps, { hasChoices = function() return false end }
+    local new = { setVisible = function() end, updatePreview = function() end }
+    local active = ActiveMods.getById("currentGame"); active:setModActive("ChunkmanChallenge", true); active:setModActive("RavenCreekB42", true)
+    local raven = getModInfoByID("RavenCreekB42") ~= nil
+    local function choose(data) new.selectedItem = { data = data }; NewGameScreen.clickPlay(new) end
+
+    choose({ mode = "Sandbox" }); check("plain Sandbox: map first, no mark", shown == "map" and not S.on())
+    sand:setVisible(true); check("and our page is not there", ourPage() == nil and #sand.listbox.items == pages - 1)
+    for kind, c in ipairs(S.entries) do
+        local item = { mode = c.name, challenge = c }; choose(item)
+        check(c.name .. ": map first", shown == "map" and new.selectedItem.data == item and not getCore():isChallenge() and tostring(getWorld():getGameMode()) == "Sandbox" and MainScreen.instance.createWorld == true)
+        local names = {}; for _, v in ipairs(maps.listbox.items) do names[v.item.name] = true; if v.item.name == "Test Town" then maps.listbox.selected = _ end end
+        if kind == 1 then check("the game's towns and the added map", names["Muldraugh, KY"] and names["West Point, KY"] and names["Rosewood, KY"] and names["Riverside, KY"] and names["Test Town"], #maps.listbox.items .. " places")
+            if raven then check("Raven Creek is there, with its starting places", names["Raven Creek B42"] ~= nil); active:setModActive("RavenCreekB42", false); choose(item); local still = false; for _, v in ipairs(maps.listbox.items) do still = still or v.item.name == "Raven Creek B42" end
+                check("and gone when its mod is off", not still) else out("   Raven Creek is not on this computer: not tested") end
+            for i, v in ipairs(maps.listbox.items) do if v.item.name == "Test Town" then maps.listbox.selected = i end end
+        end
+        local save = maps.textEntry.text; check("name of the save", string.find(save, S.SAVE[kind], 1, true) == 1 and sanitizeWorldName(save) == save, save)
+        maps:onOptionMouseDown(button("NEXT")); check("then the options, our page on top and open", shown == "options" and ourPage() == 1 and sand.listbox.selected == 1 and sand.currentPanel == sand.listbox.items[1].item.panel and #sand.listbox.items == pages and maps.selectedRegion.name == "Test Town")
+        sand:onOptionMouseDown(button("BACK")); check("back to the map", shown == "map"); maps:onOptionMouseDown(button("NEXT"))
+        sand:onOptionMouseDown(button("PLAY"))
+        local v = SandboxVars.Chunkman; check("then the character, with the settings chosen", shown == "character" and S.on() and v.ChallengeType == kind and v.BoundarySize == 30 and v.UnlockPattern == 2 and SandboxVars.Zombies == 2)
+        o:resetToDefault(); o:updateFromLua(); o:toLua()                                                     -- as the game does for a new world
+        put(3000.5, 11000.5); S.owner, S.grid = nil, nil; me:getModData().Chunkman = nil; step(me, 0, 0)
+        check("the world plays by them", S.on() and S.grid.size == 61 and S.grid.type == kind and S.grid.x0 == 2970)
+        local saved = o:newCopy(); MainScreen:setDefaultSandboxVars(); getWorld():setGameMode("Sandbox"); local off = S.on(); o:copyValuesFrom(saved); o:toLua()
+        check("loaded again: on, same challenge", not off and S.on() and SandboxVars.Chunkman.ChallengeType == kind and SandboxVars.Chunkman.BoundarySize == 30)
+    end
+    sand.listbox.selected = 3; sand:setVisible(true); check("coming back from the character: same page open", sand.listbox.selected == 3)
+    choose({ mode = "Sandbox" }); maps:onOptionMouseDown(button("NEXT")); sand:onOptionMouseDown(button("PLAY"))
+    check("plain Sandbox right after: off, no page, usual name", not S.on() and ourPage() == nil and sand.currentPanel.title == firstPage and string.find(maps.textEntry.text, "Chunkman_", 1, true) == nil)
+    MainScreen.instance, MapSpawnSelect.instance, WorldSelect.instance, ISPanelJoypad.setVisible = main, keepMap, keepWorld, base
+    o:resetToDefault(); o:toLua(); challengeWorld(); put(10000.5, 10000.5); S.newGrid(me)
 end)
 
 section("vehicle", function()

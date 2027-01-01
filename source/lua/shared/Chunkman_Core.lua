@@ -15,11 +15,13 @@ function S.opt(name, default)
     if not o or o[name] == nil then return default end
     return o[name]
 end
--- Only in a world started from the Challenge menu. Its entries switch "Enabled" on, and that is saved with the world. The game mode is
--- checked too: worlds of other modes made with version 0.3 or older have "Enabled" saved as on.
+-- Only in a world started from the Challenge menu. Choosing one of its entries sets the hidden setting "Started", which is saved with the
+-- world. Worlds started with versions 0.3 to 0.5 have "Enabled" instead and are recognized by the game mode they were saved under:
+-- worlds of other modes made with version 0.3 have "Enabled" too, and there the challenge must stay off.
 S.GAME_MODE = "Challenges"
 function S.on()
-    return S.opt("Enabled", false) and not isClient() and not isServer() and tostring(getCore():getGameMode()) == S.GAME_MODE
+    if isClient() or isServer() then return false end
+    return S.opt("Started", false) or S.opt("Enabled", false) and tostring(getCore():getGameMode()) == S.GAME_MODE
 end
 
 function S.key(cx, cy) return (cx + 2048) * 4096 + cy + 2048 end

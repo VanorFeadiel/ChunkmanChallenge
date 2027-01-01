@@ -3,14 +3,17 @@
 Inspired by Private Lime's Chunkman challenge.
 
 Rewrite of https://github.com/VanorFeadiel/SpawnChunkChallenges (that repo is untouched; up to version 0.2 this mod was called Spawn Chunk Challenges 2) for Project Zomboid 42.23, single player.
-Version 0.5: chunk grid, invisible wall, ground border, map, progress panel, the three challenges, and their entries in the Challenge menu.
+Version 0.6: chunk grid, invisible wall, ground border, map, progress panel, the three challenges, and their entries in the Challenge menu.
 
 ## Install
 Needs Build 42.22 or later. Choose Code > Download ZIP on GitHub, copy the folder `ChunkmanChallenge` into `%USERPROFILE%\Zomboid\mods`
 and enable the mod in the main menu. Do not enable it together with the original mod. A save made with version 0.2 or older does not carry over.
 
-Then New game > Challenges > **Chunkman: Purge**, **Time** or **Zero to Hero** (default settings, a random house in Muldraugh, West Point,
-Riverside or Rosewood). In every other game mode the mod does nothing.
+Then New game > Challenges > **Chunkman: Purge**, **Time** or **Zero to Hero**. As in Sandbox, the game then asks for the map (with the maps added by
+other mods, such as Raven Creek) and the name of the save, the sandbox options, with a page for the challenge on top, and the character.
+In every other game mode the mod does nothing.
+
+On islands and along rivers, set "After completing a chunk" to "All neighbouring chunks open": with one direction you can end up with only water ahead.
 
 ## The challenges
 Chosen in the Challenge menu; a character keeps the one he or she started with.
@@ -53,11 +56,12 @@ for ten game minutes, one is added 20 tiles outside the border, and after three 
 - **In a vehicle.** The physics engine moves it, so the mod brakes ahead of the wall and, at the wall, puts the vehicle back where
   it was the update before. Its centre stays 2 tiles inside, so that you get out on your side.
 - **Border.** `addAreaHighlightForPlayer` lasts one frame, so there is nothing to clean up and nothing that can pile up.
-- **Only from the Challenge menu.** `S.on` asks for the setting `Enabled`, which only the three entries switch on, and for the game mode
-  "Challenges". The mod's settings have no page in the sandbox options, because they would do nothing there: the challenges use the defaults
-  in `source/media/sandbox-options.txt`. The "options" named in this file are those settings.
-- **Challenge menu.** The saves go under the game's own mode "Challenges": the game does not know a mode named by a mod, and would put the
-  saves in a folder `null` and not recognize them when loaded. Which of the three it is, is in the save's sandbox settings.
+- **Challenge menu.** An entry goes on through the game's own Sandbox screens (`Chunkman_Menu.lua`), so maps, options, loading and a new character after
+  a death work as in Sandbox. The save is a Sandbox save whose suggested name starts with `Chunkman_`.
+- **Only from the Challenge menu.** `S.on` asks for the hidden setting `Started`, which only the three entries set and which is saved with the world.
+  The page of settings is taken out of the sandbox options in any other game.
+- **Worlds from versions 0.3 to 0.5** are saved under the game's mode "Challenges" and have the setting `Enabled` instead. They go on as before; a new
+  character starts in a random house in Muldraugh, West Point, Riverside or Rosewood.
 - No-clip (debug) turns the wall off.
 
 ## Known limits

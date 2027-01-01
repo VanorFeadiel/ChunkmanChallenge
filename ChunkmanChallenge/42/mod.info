@@ -1,7 +1,7 @@
 name=The Chunkman Challenge
 id=ChunkmanChallenge
-description=You are locked in the chunk where you start, behind an invisible wall that only you can feel: zombies and animals walk through it. Complete the chunk and the ones next to it open. Three challenges: Purge (kill zombies), Time (survive for hours) and Zero to Hero (gain skill levels). Start one from the Challenge menu: in every other game mode the mod does nothing. Inspired by Private Lime's Chunkman challenge. Single player.
-modversion=0.5
+description=You are locked in the chunk where you start, behind an invisible wall that only you can feel: zombies and animals walk through it. Complete the chunk and the ones next to it open. Three challenges: Purge (kill zombies), Time (survive for hours) and Zero to Hero (gain skill levels). Start one from the Challenge menu, then choose the map (added maps too) and the sandbox options. In every other game mode the mod does nothing. Inspired by Private Lime's Chunkman challenge. Single player.
+modversion=0.6
 versionMin=42.22.0
 incompatible=\SpawnChunkChallenges,\SpawnChunkChallenges2
 poster=poster.png
