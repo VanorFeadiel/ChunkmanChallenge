@@ -3,7 +3,7 @@
 Inspired by Private Lime's Chunkman challenge.
 
 Rewrite of https://github.com/VanorFeadiel/SpawnChunkChallenges (that repo is untouched; up to version 0.2 this mod was called Spawn Chunk Challenges 2) for Project Zomboid 42.23, single player.
-Version 0.6: chunk grid, invisible wall, ground border, map, progress panel, the three challenges, and their entries in the Challenge menu.
+Version 0.6.1: chunk grid, invisible wall, ground border, map, progress panel, the three challenges, and their entries in the Challenge menu.
 
 ## Install
 Needs Build 42.22 or later. Choose Code > Download ZIP on GitHub, copy the folder `ChunkmanChallenge` into `%USERPROFILE%\Zomboid\mods`
@@ -72,7 +72,8 @@ for ten game minutes, one is added 20 tiles outside the border, and after three 
 ## Commands
 - Build: `python tools\pack.py` makes the folder `ChunkmanChallenge` from `source`. Change files in `source`, not in the built folder.
 - Pictures: `tools\pictures.ps1 -capture screenshot.png` makes the pictures for the Challenge menu and the mod list from a screenshot
-  (`-x -y -part` choose the part shown), then build. Without `-capture` it makes a simple drawing.
+  (`-menu -large -poster` choose the part shown in each), then build. Without `-capture` it makes a simple drawing. The pictures now: a
+  screenshot of the mod in Project Zomboid, `-menu 690,290,1300 -large 690,478,1300 -poster 690,90,1085`.
 - Test (about 25 s, no graphics, own data folders): `test\run.ps1`. It runs only on the author's PC: it uses fixed paths and borrows its
   harness from two other projects that are not in this repository.
   Vehicle physics, the end of each player update, zombies, the clock and the screen are stand-ins there: look, feel and

@@ -1,8 +1,8 @@
 # Makes the mod's pictures: challenge.png (512x256) and preview.png (1440x494) for the Challenge menu, poster.png (512x512) for the mod list.
 #   -capture  a screenshot of the game (png or jpg). Without it a simple drawing of the chunks is used.
-#   -x -y     what goes in the middle (0..1 of the screenshot's width and height); -part  how much of it to show (1: as much as fits)
+#   -menu -large -poster  what to show in each: left, top and width in the screenshot, in pixels (the height follows). Without: the middle.
 #   -out      another folder for a trial: nothing in the mod is changed then. Otherwise run tools\pack.py afterwards.
-param([string]$capture, [double]$x = 0.5, [double]$y = 0.5, [double]$part = 1, [string]$out)
+param([string]$capture, [double[]]$menu, [double[]]$large, [double[]]$poster, [string]$out)
 $ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.Drawing
 $source = Join-Path (Split-Path $PSScriptRoot) 'source'
 function New-Sharp($image) { $g = [Drawing.Graphics]::FromImage($image); $g.SmoothingMode = 'AntiAlias'; $g.InterpolationMode = 'HighQualityBicubic'; $g.PixelOffsetMode = 'HighQuality'; $g.TextRenderingHint = 'AntiAliasGridFit'; $g }
@@ -23,9 +23,10 @@ function New-Drawing {                                                          
     $g.Dispose(); $b
 }
 $src = if ($capture) { [Drawing.Image]::FromFile((Resolve-Path $capture).Path) } else { New-Drawing }
-function Save-Picture([int]$w, [int]$h, [string]$file, [bool]$title) {
-    $k = [Math]::Min($src.Width / $w, $src.Height / $h) * $part; $cw = $w * $k; $ch = $h * $k
-    $sx = [Math]::Max(0, [Math]::Min($src.Width - $cw, $src.Width * $x - $cw / 2)); $sy = [Math]::Max(0, [Math]::Min($src.Height - $ch, $src.Height * $y - $ch / 2))
+function Save-Picture([int]$w, [int]$h, [string]$file, [bool]$title, [double[]]$box) {
+    if (-not $box) { $cw = [Math]::Min($src.Width, $src.Height * $w / $h); $box = (($src.Width - $cw) / 2), (($src.Height - $cw * $h / $w) / 2), $cw }
+    $sx, $sy, $cw = $box; $ch = $cw * $h / $w
+    if ($sx -lt 0 -or $sy -lt 0 -or $sx + $cw -gt $src.Width + 0.5 -or $sy + $ch -gt $src.Height + 0.5) { throw "outside the screenshot: $box" }
     $b = New-Object Drawing.Bitmap $w, $h, ([Drawing.Imaging.PixelFormat]::Format24bppRgb); $g = New-Sharp $b
     $g.DrawImage($src, (New-Object Drawing.Rectangle 0, 0, $w, $h), [single]$sx, [single]$sy, [single]$cw, [single]$ch, [Drawing.GraphicsUnit]::Pixel)
     if ($title) {
@@ -37,7 +38,7 @@ function Save-Picture([int]$w, [int]$h, [string]$file, [bool]$title) {
     $g.Dispose(); $null = New-Item -ItemType Directory -Force (Split-Path $file); $b.Save($file, [Drawing.Imaging.ImageFormat]::Png); $b.Dispose(); "$file ${w}x$h"
 }
 $textures = if ($out) { $out } else { "$source\media\textures\Chunkman" }; $top = if ($out) { $out } else { $source }
-Save-Picture 512 256 "$textures\challenge.png" $false
-Save-Picture 1440 494 "$textures\preview.png" $false
-Save-Picture 512 512 "$top\poster.png" $true
+Save-Picture 512 256 "$textures\challenge.png" $false $menu
+Save-Picture 1440 494 "$textures\preview.png" $false $large
+Save-Picture 512 512 "$top\poster.png" $true $poster
 $src.Dispose()
